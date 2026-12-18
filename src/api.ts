@@ -1,10 +1,9 @@
 import type { InteractionEvent, ValidatedResponse } from '@txstate-mws/fastify-shared'
 import { toasts } from '@txstate-mws/svelte-components'
 import type { Feedback, SubmitResponse } from '@txstate-mws/svelte-forms'
-import { type NavigationTarget, error } from '@sveltejs/kit'
-import { get } from 'svelte/store'
+import { error } from '@sveltejs/kit'
 import { isNotBlank, isNull, omit, pick, rescue, toArray } from 'txstate-utils'
-import { page } from '$app/stores'
+import { page } from '$app/state'
 import { afterNavigate } from '$app/navigation'
 import { unifiedAuth } from './unifiedauth.js'
 
@@ -40,7 +39,8 @@ export interface MutationResponseFromAPI {
  */
 export function recordNavigations (callback: (evt: InteractionEvent) => void) {
   let timer = 0
-  let from: NavigationTarget | null
+  // NavigationTarget is exported from @sveltejs/kit in v2 but $app/navigation in v3, so derive it
+  let from: Parameters<Parameters<typeof afterNavigate>[0]>[0]['from']
   afterNavigate(navigation => {
       // save off the navigation.from in case we're debouncing a redirect
       if (timer === 0) from = navigation.from
@@ -321,7 +321,7 @@ export class APIBase {
   protected analyticsQueue: InteractionEvent[] = []
   protected analyticsTimer: ReturnType<typeof setTimeout> | undefined
   recordInteraction(evt: Optional<InteractionEvent, 'screen'>) {
-    evt.screen ??= get(page).route.id!
+    evt.screen ??= page.route.id!
     this.analyticsQueue.push(evt as InteractionEvent)
     clearTimeout(this.analyticsTimer)
     // If the last analytics was sent more than 2 seconds ago, send immediately

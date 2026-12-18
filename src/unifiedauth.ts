@@ -111,7 +111,9 @@ export const unifiedAuth = {
 
   requireAuth (api: APIBase, input: LoadEvent) {
     if (!api.token) {
-      throw redirect(302, this.loginRedirect(api, input.url.toString()))
+      const loginUrl = this.loginRedirect(api, input.url.toString())
+      // sveltekit 3 refuses external redirects unless allowlisted; sveltekit 2 ignores the option
+      throw redirect(302, loginUrl, { external: [loginUrl.origin] })
     }
   },
 
